@@ -10,6 +10,7 @@ import stat
 import sys
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 EXPECTED_VERSION = "v2.19.0"
@@ -85,10 +86,13 @@ def patch_index(html):
     if main is None:
         fail("Could not locate the Mainsail module script after removing the old panel tag.")
 
-    bundle_src = main.group(2)
-    if "ina266-panel=1" not in bundle_src:
-        separator = "&" if "?" in bundle_src else "?"
-        bundle_src += f"{separator}ina266-panel=1"
+    bundle_parts = urlsplit(main.group(2))
+    bundle_query = urlencode([
+        (key, value)
+        for key, value in parse_qsl(bundle_parts.query, keep_blank_values=True)
+        if key != "ina266-panel"
+    ])
+    bundle_src = urlunsplit(bundle_parts._replace(query=bundle_query))
     replacement = (
         main.group(1)
         + bundle_src
